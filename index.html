@@ -10,7 +10,7 @@ html,body{margin:0;background:transparent}
 main{box-sizing:border-box;width:100%;min-width:560px;display:flex;justify-content:center;padding:20px;background:var(--bg);border:1px solid var(--edge);border-radius:12px}
 section{display:flex;flex-direction:column;gap:12px;align-items:center}
 svg{display:block;height:auto;max-width:100%}
-.on{fill:var(--on)}.dim{fill:var(--dim)}
+.row{display:flex;gap:16px;align-items:flex-end}.on{fill:var(--on)}.dim{fill:var(--dim)}
 </style>
 <main aria-live="off">
   <section id="clock"></section>
@@ -46,7 +46,8 @@ const MONTHS = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
 function view(date) {
   const s = wall(date, 'Australia/Sydney');
   return {
-    time: `${s.hour}:${s.minute}`,
+    time: `${s.hour % 12 || 12}:${s.minute}`,
+    ampm: s.hour < 12 ? 'AM' : 'PM',
     day: `${s.weekday.slice(0, 3).toUpperCase()} ${s.day} ${MONTHS[s.month - 1]}`,
     zone: `SYDNEY SYD  ${s.offset === 11 ? 'AEDT' : 'AEST'}`
   };
@@ -56,9 +57,9 @@ if (typeof document !== 'undefined') {
   let last = '';
   const draw = () => {
     const v = view(new Date());
-    if (v.time + v.day === last) return;
-    last = v.time + v.day;
-    document.getElementById('clock').innerHTML = dots(v.zone, 3) + dots(v.time, 10, true) + dots(v.day, 3.5);
+    if (v.time + v.ampm + v.day === last) return;
+    last = v.time + v.ampm + v.day;
+    document.getElementById('clock').innerHTML = dots(v.zone, 3) + `<div class="row">${dots(v.time, 10, true)}${dots(v.ampm, 4)}</div>` + dots(v.day, 3.5);
   };
   draw();
   setInterval(draw, 1000);
