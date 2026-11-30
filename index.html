@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sydney time</title>
+<meta name="color-scheme" content="light dark">
+<style>
+:root{--bg:#fff;--on:#14243d;--dim:#e6e9ef;--edge:#dde1e8}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0c;--on:#f2f4f7;--dim:#1d1e21;--edge:#26272b}}
+html,body{margin:0;background:transparent}
+main{box-sizing:border-box;width:100%;min-width:560px;display:flex;justify-content:center;padding:20px;background:var(--bg);border:1px solid var(--edge);border-radius:12px}
+section{display:flex;flex-direction:column;gap:12px;align-items:center}
+svg{display:block;height:auto;max-width:100%}
+.on{fill:var(--on)}.dim{fill:var(--dim)}
+</style>
+<main aria-live="off">
+  <section id="clock"></section>
+</main>
+<script>
+// 5x7 dot font: each glyph is 7 rows, each row a 5-bit number
+const F={'0':'14,17,19,21,25,17,14','1':'4,12,4,4,4,4,14','2':'14,17,1,2,4,8,31','3':'31,2,4,2,1,17,14','4':'2,6,10,18,31,2,2','5':'31,16,30,1,1,17,14','6':'6,8,16,30,17,17,14','7':'31,1,2,4,8,8,8','8':'14,17,17,14,17,17,14','9':'14,17,17,15,1,2,12',
+A:'14,17,17,31,17,17,17',B:'30,17,17,30,17,17,30',C:'14,17,16,16,16,17,14',D:'30,17,17,17,17,17,30',E:'31,16,16,30,16,16,31',F:'31,16,16,30,16,16,16',G:'14,17,16,23,17,17,15',H:'17,17,17,31,17,17,17',I:'14,4,4,4,4,4,14',J:'7,2,2,2,2,18,12',K:'17,18,20,24,20,18,17',L:'16,16,16,16,16,16,31',M:'17,27,21,21,17,17,17',N:'17,17,25,21,19,17,17',O:'14,17,17,17,17,17,14',P:'30,17,17,30,16,16,16',Q:'14,17,17,17,21,18,13',R:'30,17,17,30,20,18,17',S:'15,16,16,14,1,1,30',T:'31,4,4,4,4,4,4',U:'17,17,17,17,17,17,14',V:'17,17,17,17,17,10,4',W:'17,17,17,21,21,21,10',X:'17,17,10,4,10,17,17',Y:'17,17,17,10,4,4,4',Z:'31,1,2,4,8,16,31',
+':':'0,4,4,0,4,4,0','+':'0,4,4,31,4,4,0','-':'0,0,0,31,0,0,0',' ':'0,0,0,0,0,0,0'};
+
+function dots(text, size, grid) {          // size = pixels per dot cell
+  const w = text.length * 6 - 1;
+  let on = '', off = '';
+  [...text].forEach((ch, n) => F[ch].split(',').forEach((row, y) => {
+    for (let x = 0; x < 5; x++) {
+      const c = `<circle cx="${n * 6 + x + .5}" cy="${y + .5}" r=".44"/>`;
+      if (row & (16 >> x)) on += c; else if (grid) off += c;
+    }
+  }));
+  return `<svg viewBox="0 0 ${w} 7" width="${w * size}" role="img" aria-label="${text}"><g class="dim">${off}</g><g class="on">${on}</g></svg>`;
+}
+
+function wall(date, zone) {                // local wall-clock parts; DST comes from the browser's zone data
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: zone, hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short'})
+    .formatToParts(date).map(x => [x.type, x.value]));
+  p.offset = Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(date / 60000) * 60000) / 60000) / 60;
+  return p;
+}
+
+const MONTHS = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' ');
+
+function view(date) {
+  const s = wall(date, 'Australia/Sydney');
+  return {
+    time: `${s.hour}:${s.minute}`,
+    day: `${s.weekday.slice(0, 3).toUpperCase()} ${s.day} ${MONTHS[s.month - 1]}`,
+    zone: `SYDNEY SYD  ${s.offset === 11 ? 'AEDT' : 'AEST'}`
+  };
+}
+
+if (typeof document !== 'undefined') {
+  let last = '';
+  const draw = () => {
+    const v = view(new Date());
+    if (v.time + v.day === last) return;
+    last = v.time + v.day;
+    document.getElementById('clock').innerHTML = dots(v.zone, 3) + dots(v.time, 10, true) + dots(v.day, 3.5);
+  };
+  draw();
+  setInterval(draw, 1000);
+}
+</script>
